@@ -21,6 +21,5 @@ def create_app() -> FastAPI:
     app.include_router(travel_router, prefix="/api")
     return app
 
-
 app = create_app()
 

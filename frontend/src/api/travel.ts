@@ -7,6 +7,16 @@ export type TravelPlanRequest = {
   budget?: string;
   interests: string[];
   notes?: string;
+  response_language: string;
+  user_settings?: UserApiSettings;
+};
+
+export type UserApiSettings = {
+  ai_provider?: string;
+  ai_api_key?: string;
+  ai_base_url?: string;
+  ai_model?: string;
+  amap_api_key?: string;
 };
 
 export type DayPlan = {
@@ -39,4 +49,3 @@ export async function createTravelPlan(payload: TravelPlanRequest): Promise<Trav
 
   return response.json();
 }
-

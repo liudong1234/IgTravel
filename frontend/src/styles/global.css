@@ -66,6 +66,53 @@ h1 {
   gap: 18px;
 }
 
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #cbd5da;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #40515c;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  border-color: #2e6f79;
+  color: #174d55;
+}
+
+.settings-panel {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 22px;
+  border: 1px solid #d9e0e4;
+  border-radius: 8px;
+  background: #f8fafb;
+  padding: 16px;
+}
+
+.settings-heading {
+  display: grid;
+  gap: 6px;
+}
+
+.settings-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.settings-heading span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #51636d;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -239,4 +286,3 @@ fieldset {
     grid-template-columns: 1fr;
   }
 }
-

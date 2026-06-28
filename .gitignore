@@ -9,3 +9,8 @@ dist/
 build/
 .vite/
 
+.vscode/
+# Python egg metadata
+*.egg-info/
+*.egg-info/*
+.gemini

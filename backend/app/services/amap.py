@@ -1,0 +1,139 @@
+from dataclasses import dataclass
+from typing import Literal
+
+import httpx
+
+from app.core.config import Settings, settings
+from app.core.errors import AppConfigError, ExternalServiceError
+from app.schemas.travel import UserApiSettings
+
+
+AMAP_BASE_URL = "https://restapi.amap.com/v3"
+RouteMode = Literal["walking", "driving"]
+
+
+@dataclass(frozen=True)
+class GeoPoint:
+    name: str
+    lon: float
+    lat: float
+    formatted_address: str | None = None
+
+    @property
+    def amap_location(self) -> str:
+        return f"{self.lon:.6f},{self.lat:.6f}"
+
+
+@dataclass(frozen=True)
+class RouteSummary:
+    origin: GeoPoint
+    destination: GeoPoint
+    mode: RouteMode
+    distance_meters: int
+    duration_seconds: int
+
+    @property
+    def duration_minutes(self) -> int:
+        return max(1, round(self.duration_seconds / 60))
+
+
+class AmapClient:
+    def __init__(
+        self,
+        config: Settings = settings,
+        *,
+        user_settings: UserApiSettings | None = None,
+        timeout_seconds: float = 8.0,
+        http_client: httpx.AsyncClient | None = None,
+    ) -> None:
+        self._api_key = user_settings.amap_api_key if user_settings and user_settings.amap_api_key else None
+        self._api_key = self._api_key or config.amap_api_key
+        self._timeout_seconds = timeout_seconds
+        self._http_client = http_client
+
+    def _require_api_key(self) -> str:
+        if not self._api_key:
+            raise AppConfigError("AMAP_API_KEY is required to use Amap geocoding and routing.")
+        return self._api_key
+
+    async def geocode(self, address: str, city: str | None = None) -> GeoPoint:
+        params = {
+            "key": self._require_api_key(),
+            "address": address,
+            "output": "JSON",
+        }
+        if city:
+            params["city"] = city
+
+        data = await self._get_json("/geocode/geo", params)
+        geocodes = data.get("geocodes") or []
+        if not geocodes:
+            raise ExternalServiceError(f"Amap geocode returned no result for '{address}'.")
+
+        first = geocodes[0]
+        location = first.get("location")
+        if not isinstance(location, str) or "," not in location:
+            raise ExternalServiceError(f"Amap geocode returned an invalid location for '{address}'.")
+
+        lon_text, lat_text = location.split(",", maxsplit=1)
+        return GeoPoint(
+            name=address,
+            lon=float(lon_text),
+            lat=float(lat_text),
+            formatted_address=first.get("formatted_address"),
+        )
+
+    async def route(
+        self,
+        origin: GeoPoint,
+        destination: GeoPoint,
+        mode: RouteMode = "walking",
+    ) -> RouteSummary:
+        if mode not in ("walking", "driving"):
+            raise ValueError("mode must be 'walking' or 'driving'.")
+
+        params = {
+            "key": self._require_api_key(),
+            "origin": origin.amap_location,
+            "destination": destination.amap_location,
+            "output": "JSON",
+        }
+        data = await self._get_json(f"/direction/{mode}", params)
+        paths = (data.get("route") or {}).get("paths") or []
+        if not paths:
+            raise ExternalServiceError(
+                f"Amap {mode} route returned no path from '{origin.name}' to '{destination.name}'."
+            )
+
+        first = paths[0]
+        return RouteSummary(
+            origin=origin,
+            destination=destination,
+            mode=mode,
+            distance_meters=int(float(first.get("distance", 0))),
+            duration_seconds=int(float(first.get("duration", 0))),
+        )
+
+    async def _get_json(self, path: str, params: dict[str, str]) -> dict:
+        if self._http_client is not None:
+            response = await self._http_client.get(f"{AMAP_BASE_URL}{path}", params=params)
+            return self._parse_response(response)
+
+        async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
+            response = await client.get(f"{AMAP_BASE_URL}{path}", params=params)
+            return self._parse_response(response)
+
+    @staticmethod
+    def _parse_response(response: httpx.Response) -> dict:
+        try:
+            response.raise_for_status()
+            data = response.json()
+        except httpx.HTTPError as exc:
+            raise ExternalServiceError(f"Amap request failed: {exc}") from exc
+        except ValueError as exc:
+            raise ExternalServiceError("Amap returned non-JSON data.") from exc
+
+        if data.get("status") != "1":
+            info = data.get("info") or "unknown error"
+            raise ExternalServiceError(f"Amap request failed: {info}.")
+        return data
