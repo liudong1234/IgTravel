@@ -7,18 +7,18 @@ type ItineraryResultProps = {
 
 const copy = {
   en: {
-    preview: "Plan preview",
-    previewHint: "Submit the trip details to generate an initial itinerary draft.",
+    preview: "Chronicle Frame",
+    previewHint: "Provide your travel parameters on the left to paint your bespoke chronicle.",
     day: "Day",
-    tips: "Tips",
-    assumptions: "Assumptions",
+    tips: "Sojourner Tips",
+    assumptions: "Base Assumptions",
   },
   "zh-CN": {
-    preview: "计划预览",
-    previewHint: "提交旅行信息后，这里会生成初版行程。",
+    preview: "行笺绘卷",
+    previewHint: "在左侧面板中填入旅途设想，于此启笔勾勒您的专属行程。",
     day: "第",
-    tips: "提示",
-    assumptions: "假设",
+    tips: "行旅锦囊",
+    assumptions: "规划考量",
   },
 };
 
@@ -28,15 +28,30 @@ export function ItineraryResult({ language, plan }: ItineraryResultProps) {
   if (!plan) {
     return (
       <div className="empty-state">
-        <h2>{t.preview}</h2>
-        <p>{t.previewHint}</p>
+        <div className="empty-state-frame">
+          <span className="empty-state-decoration">❋</span>
+          <h2>{t.preview}</h2>
+          <p className="empty-state-hint">{t.previewHint}</p>
+          <div className="empty-state-divider"></div>
+          <p className="empty-state-quote">
+            {language === "zh-CN"
+              ? "「步履所及，皆为胜景。愿以此笺，伴君探寻世间风雅。」"
+              : '"To travel, to experience and learn: that is to live." — Lauren Bacall'}
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="itinerary">
-      <h2>{plan.summary}</h2>
+      <header className="itinerary-header">
+        <span className="itinerary-eyebrow">
+          {language === "zh-CN" ? "行旅漫游卷轴已绘就" : "BESPOKE JOURNEY CHRONICLE"}
+        </span>
+        <h2>{plan.summary}</h2>
+        <div className="itinerary-deco-line"></div>
+      </header>
 
       <div className="day-list">
         {plan.itinerary.map((day) => (

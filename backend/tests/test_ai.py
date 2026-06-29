@@ -22,7 +22,7 @@ def test_create_chat_model_requires_api_key() -> None:
 def test_create_chat_model_uses_openai_compatible_config() -> None:
     config = Settings(
         ai_provider="deepseek",
-        ai_api_key="sk-71485a4895124e7da94c19147d6547b7",
+        ai_api_key="sk-test",
         ai_base_url="https://api.deepseek.com",
         ai_model="deepseek-v4-pro",
         _env_file=None,
