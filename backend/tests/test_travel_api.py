@@ -62,5 +62,23 @@ def test_create_travel_plan_with_mocked_providers(monkeypatch) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["itinerary"][0]["title"] == "Classic Shanghai"
-    assert "Route reference: The Bund -> Yu Garden" in body["itinerary"][0]["activities"][-1]
+    
+    activities = body["itinerary"][0]["activities"]
+    assert len(activities) == 2
+    
+    assert activities[0]["location"] == "The Bund"
+    assert activities[0]["description"] == "riverside walk"
+    assert activities[0]["lat"] == 31.240483
+    assert activities[0]["lon"] == 121.490317
+    assert activities[0]["route_to_next"] is not None
+    assert activities[0]["route_to_next"]["mode"] == "walking"
+    assert activities[0]["route_to_next"]["distance_meters"] == 1800
+    assert activities[0]["route_to_next"]["duration_minutes"] == 25
+    
+    assert activities[1]["location"] == "Yu Garden"
+    assert activities[1]["description"] == "garden visit"
+    assert activities[1]["lat"] == 31.227
+    assert activities[1]["lon"] == 121.492
+    assert activities[1]["route_to_next"] is None
+
     assert body["tips"][0] == "Reserve popular restaurants."

@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { CalendarDays, KeyRound, Languages, MapPin, Send, Settings, Users } from "lucide-react";
 
-import { createTravelPlan, TravelPlanResponse, UserApiSettings } from "../api/travel";
+import { createTravelPlan, TravelPlanResponse, UserApiSettings } from "../types/travel";
 import { ItineraryResult } from "../components/ItineraryResult";
 
 type DisplayLanguage = "en" | "zh-CN";
@@ -119,8 +119,8 @@ function compactSettings(settings: StoredSettings): UserApiSettings {
 }
 
 export function TravelPlannerPage() {
-  const [destination, setDestination] = useState("Tokyo");
-  const [departureCity, setDepartureCity] = useState("Shanghai");
+  const [destination, setDestination] = useState("Shanghai");
+  const [departureCity, setDepartureCity] = useState("Beijing");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [travelers, setTravelers] = useState(2);

@@ -6,7 +6,7 @@ from langgraph.graph import END, StateGraph
 
 from app.core.ai import create_chat_model
 from app.core.errors import AppConfigError, ExternalServiceError
-from app.schemas.travel import DayPlan, TravelPlanRequest, TravelPlanResponse
+from app.schemas.travel import DayPlan, TravelPlanRequest, TravelPlanResponse, Activity, RouteInfo
 from app.services.amap import AmapClient, GeoPoint
 
 
@@ -67,6 +67,22 @@ def _extract_json_object(content: str) -> dict[str, Any]:
     return parsed
 
 
+def _parse_single_activity(activity_str: str) -> Activity:
+    parts = re.split(r"[:\-：]", activity_str, maxsplit=1)
+    if len(parts) == 2:
+        location = parts[0].strip()
+        description = parts[1].strip()
+    else:
+        full_str = activity_str.strip()
+        if len(full_str) <= 40:
+            location = full_str
+            description = full_str
+        else:
+            location = full_str[:40]
+            description = full_str
+    return Activity(location=location, description=description)
+
+
 def _parse_day_plans(payload: dict[str, Any]) -> list[DayPlan]:
     itinerary = payload.get("itinerary")
     if not isinstance(itinerary, list) or not itinerary:
@@ -84,11 +100,13 @@ def _parse_day_plans(payload: dict[str, Any]) -> list[DayPlan]:
         if not clean_activities:
             raise ValueError("Each itinerary day must include non-empty activities.")
 
+        activity_objs = [_parse_single_activity(act) for act in clean_activities]
+
         plans.append(
             DayPlan(
                 day=int(raw_day.get("day") or index),
                 title=str(raw_day.get("title") or f"Day {index}"),
-                activities=clean_activities,
+                activities=activity_objs,
             )
         )
     return plans
@@ -114,15 +132,8 @@ async def generate_ai_itinerary(state: TravelPlannerState) -> TravelPlannerState
     }
 
 
-def _activity_label(activity: str) -> str:
-    label = re.split(r"[:\-]", activity, maxsplit=1)[0].strip()
-    if not label or len(label) > 40:
-        label = activity.strip()[:40]
-    return label
-
-
-def _place_query(destination: str, activity: str) -> str:
-    return f"{destination} {_activity_label(activity)}"
+def _place_query(destination: str, location: str) -> str:
+    return f"{destination} {location}"
 
 
 def _is_chinese_language(language: str) -> bool:
@@ -133,9 +144,9 @@ async def _geocode_activity(
     amap: AmapClient,
     cache: dict[str, GeoPoint],
     destination: str,
-    activity: str,
+    location: str,
 ) -> GeoPoint:
-    query = _place_query(destination, activity)
+    query = _place_query(destination, location)
     if query not in cache:
         cache[query] = await amap.geocode(query, city=destination)
     return cache[query]
@@ -149,39 +160,57 @@ async def enrich_routes(state: TravelPlannerState) -> TravelPlannerState:
     enriched_days: list[DayPlan] = []
 
     for day in state["itinerary"]:
-        activities = list(day.activities)
-        route_notes: list[str] = []
+        activities = [
+            Activity(
+                location=act.location,
+                description=act.description,
+                lat=act.lat,
+                lon=act.lon,
+                route_to_next=act.route_to_next,
+            )
+            for act in day.activities
+        ]
 
-        for origin_text, destination_text in zip(activities, activities[1:]):
+        # Step 1: Geocode each activity to populate coordinates
+        for act in activities:
             try:
-                origin = await _geocode_activity(amap, cache, request.destination, origin_text)
-                destination = await _geocode_activity(amap, cache, request.destination, destination_text)
-                route = await amap.route(origin, destination, mode="walking")
+                point = await _geocode_activity(amap, cache, request.destination, act.location)
+                act.lon = point.lon
+                act.lat = point.lat
             except AppConfigError:
                 raise
             except ExternalServiceError as exc:
                 assumptions.append(str(exc))
                 continue
 
-            distance_km = route.distance_meters / 1000
-            if _is_chinese_language(request.response_language):
-                route_notes.append(
-                    "路线参考："
-                    f"{_activity_label(origin_text)} -> {_activity_label(destination_text)}，"
-                    f"步行约 {distance_km:.1f} 公里 / {route.duration_minutes} 分钟。"
-                )
-            else:
-                route_notes.append(
-                    "Route reference: "
-                    f"{_activity_label(origin_text)} -> {_activity_label(destination_text)}, "
-                    f"walk about {distance_km:.1f} km / {route.duration_minutes} min."
-                )
+        # Step 2: Route between successive activities
+        for i in range(len(activities) - 1):
+            act_curr = activities[i]
+            act_next = activities[i + 1]
+
+            if act_curr.lon is not None and act_curr.lat is not None and act_next.lon is not None and act_next.lat is not None:
+                try:
+                    origin = GeoPoint(name=act_curr.location, lon=act_curr.lon, lat=act_curr.lat)
+                    destination = GeoPoint(name=act_next.location, lon=act_next.lon, lat=act_next.lat)
+                    route = await amap.route(origin, destination, mode="walking")
+
+                    act_curr.route_to_next = RouteInfo(
+                        mode=route.mode,
+                        distance_meters=route.distance_meters,
+                        duration_minutes=route.duration_minutes,
+                        polyline=route.polyline,
+                    )
+                except AppConfigError:
+                    raise
+                except ExternalServiceError as exc:
+                    assumptions.append(str(exc))
+                    continue
 
         enriched_days.append(
             DayPlan(
                 day=day.day,
                 title=day.title,
-                activities=[*activities, *route_notes] if route_notes else activities,
+                activities=activities,
             )
         )
 

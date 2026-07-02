@@ -31,6 +31,7 @@ class RouteSummary:
     mode: RouteMode
     distance_meters: int
     duration_seconds: int
+    polyline: str | None = None
 
     @property
     def duration_minutes(self) -> int:
@@ -106,12 +107,22 @@ class AmapClient:
             )
 
         first = paths[0]
+        
+        # Extract and join step polylines if present
+        polyline_parts = []
+        for step in first.get("steps") or []:
+            step_polyline = step.get("polyline")
+            if step_polyline:
+                polyline_parts.append(step_polyline)
+        polyline = ";".join(polyline_parts) if polyline_parts else None
+
         return RouteSummary(
             origin=origin,
             destination=destination,
             mode=mode,
             distance_meters=int(float(first.get("distance", 0))),
             duration_seconds=int(float(first.get("duration", 0))),
+            polyline=polyline,
         )
 
     async def _get_json(self, path: str, params: dict[str, str]) -> dict:

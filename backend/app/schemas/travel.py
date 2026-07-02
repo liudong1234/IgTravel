@@ -10,8 +10,8 @@ class UserApiSettings(BaseModel):
 
 
 class TravelPlanRequest(BaseModel):
-    destination: str = Field(..., min_length=1, examples=["Tokyo"])
-    departure_city: str | None = Field(default=None, examples=["Shanghai"])
+    destination: str = Field(..., min_length=1, examples=["Shanghai"])
+    departure_city: str | None = Field(default=None, examples=["Beijing"])
     start_date: str | None = Field(default=None, examples=["2026-10-01"])
     end_date: str | None = Field(default=None, examples=["2026-10-06"])
     travelers: int = Field(default=1, ge=1, le=20)
@@ -22,10 +22,25 @@ class TravelPlanRequest(BaseModel):
     user_settings: UserApiSettings | None = None
 
 
+class RouteInfo(BaseModel):
+    mode: str = Field(..., examples=["walking"])
+    distance_meters: int = Field(..., ge=0, examples=[1500])
+    duration_minutes: int = Field(..., ge=0, examples=[20])
+    polyline: str | None = Field(default=None, examples=["121.490317,31.240483;121.492,31.227"])
+
+
+class Activity(BaseModel):
+    location: str = Field(..., examples=["The Bund"])
+    description: str = Field(..., examples=["riverside walk"])
+    lat: float | None = Field(default=None, examples=[31.240483])
+    lon: float | None = Field(default=None, examples=[121.490317])
+    route_to_next: RouteInfo | None = Field(default=None)
+
+
 class DayPlan(BaseModel):
     day: int
     title: str
-    activities: list[str]
+    activities: list[Activity]
 
 
 class TravelPlanResponse(BaseModel):

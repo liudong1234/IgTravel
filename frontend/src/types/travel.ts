@@ -19,10 +19,25 @@ export type UserApiSettings = {
   amap_api_key?: string;
 };
 
+export type RouteInfo = {
+  mode: string;
+  distance_meters: number;
+  duration_minutes: number;
+  polyline?: string | null;
+};
+
+export type Activity = {
+  location: string;
+  description: string;
+  lat?: number;
+  lon?: number;
+  route_to_next?: RouteInfo | null;
+};
+
 export type DayPlan = {
   day: number;
   title: string;
-  activities: string[];
+  activities: Activity[];
 };
 
 export type TravelPlanResponse = {
