@@ -7,6 +7,8 @@ class UserApiSettings(BaseModel):
     ai_base_url: str | None = Field(default=None, examples=["https://api.deepseek.com"])
     ai_model: str | None = Field(default=None, examples=["deepseek-v4-pro"])
     amap_api_key: str | None = Field(default=None)
+    qweather_api_key: str | None = Field(default=None)
+    qweather_api_host: str | None = Field(default=None)
 
 
 class TravelPlanRequest(BaseModel):
@@ -43,8 +45,17 @@ class DayPlan(BaseModel):
     activities: list[Activity]
 
 
+class WeatherSummary(BaseModel):
+    date: str
+    condition: str
+    icon: str
+    min_temp: int
+    max_temp: int
+
+
 class TravelPlanResponse(BaseModel):
     summary: str
     itinerary: list[DayPlan]
     tips: list[str]
     assumptions: list[str]
+    weather: list[WeatherSummary] = Field(default_factory=list)

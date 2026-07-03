@@ -17,6 +17,15 @@ export type UserApiSettings = {
   ai_base_url?: string;
   ai_model?: string;
   amap_api_key?: string;
+  qweather_api_key?: string;
+};
+
+export type WeatherSummary = {
+  date: string;
+  condition: string;
+  icon: string;
+  min_temp: number;
+  max_temp: number;
 };
 
 export type RouteInfo = {
@@ -45,6 +54,7 @@ export type TravelPlanResponse = {
   itinerary: DayPlan[];
   tips: string[];
   assumptions: string[];
+  weather: WeatherSummary[];
 };
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";

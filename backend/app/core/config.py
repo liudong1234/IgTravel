@@ -11,12 +11,16 @@ class Settings(BaseSettings):
     app_env: str = "local"
     backend_cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     amap_api_key: str | None = None
+    qweather_api_key: str | None = None
     ai_provider: str = "deepseek"
     ai_api_key: str | None = None
     ai_base_url: str = "https://api.deepseek.com"
     ai_model: str = "deepseek-v4-pro"
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o-mini"
+
+    qweather_api_key: str | None = None
+    qweather_api_host: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

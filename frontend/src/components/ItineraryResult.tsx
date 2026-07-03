@@ -2,6 +2,7 @@ import { TravelPlanResponse } from "../types/travel";
 import { DayCard } from "./DayCard";
 import { EmptyState } from "./EmptyState";
 import { SupportingNotes } from "./SupportingNotes";
+import { WeatherSummaryBar } from "./WeatherSummaryBar";
 
 type ItineraryResultProps = {
   language: "en" | "zh-CN";
@@ -23,6 +24,8 @@ export function ItineraryResult({ language, plan }: ItineraryResultProps) {
         <h2>{plan.summary}</h2>
         <div className="itinerary-deco-line"></div>
       </header>
+
+      <WeatherSummaryBar language={language} weather={plan.weather ?? []} />
 
       <div className="day-list">
         {plan.itinerary.map(day => (

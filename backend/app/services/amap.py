@@ -9,7 +9,7 @@ from app.schemas.travel import UserApiSettings
 
 
 AMAP_BASE_URL = "https://restapi.amap.com/v3"
-RouteMode = Literal["walking", "driving"]
+RouteMode = Literal["walking", "driving", "bicycling", "transit"]
 
 
 @dataclass(frozen=True)
@@ -89,9 +89,10 @@ class AmapClient:
         origin: GeoPoint,
         destination: GeoPoint,
         mode: RouteMode = "walking",
+        city: str | None = None,
     ) -> RouteSummary:
-        if mode not in ("walking", "driving"):
-            raise ValueError("mode must be 'walking' or 'driving'.")
+        if mode not in ("walking", "driving", "bicycling", "transit"):
+            raise ValueError("mode must be 'walking', 'driving', 'bicycling', or 'transit'.")
 
         params = {
             "key": self._require_api_key(),
@@ -99,31 +100,83 @@ class AmapClient:
             "destination": destination.amap_location,
             "output": "JSON",
         }
-        data = await self._get_json(f"/direction/{mode}", params)
-        paths = (data.get("route") or {}).get("paths") or []
-        if not paths:
-            raise ExternalServiceError(
-                f"Amap {mode} route returned no path from '{origin.name}' to '{destination.name}'."
-            )
 
-        first = paths[0]
+        if mode == "transit":
+            if not city:
+                raise ValueError("city parameter is required for transit routing.")
+            params["city"] = city
+            path = "/direction/transit/integrated"
+        else:
+            path = f"/direction/{mode}"
+
+        data = await self._get_json(path, params)
         
-        # Extract and join step polylines if present
-        polyline_parts = []
-        for step in first.get("steps") or []:
-            step_polyline = step.get("polyline")
-            if step_polyline:
-                polyline_parts.append(step_polyline)
-        polyline = ";".join(polyline_parts) if polyline_parts else None
+        if mode == "transit":
+            transits = data.get("transits") or []
+            if not transits:
+                raise ExternalServiceError(
+                    f"Amap transit route returned no path from '{origin.name}' to '{destination.name}'."
+                )
+            first = transits[0]
+            # Transit response differs; often distance is not at top level or is in a different field.
+            # Based on Amap API, 'duration' is usually available.
+            # We use 0 for distance if not easily found in the top level of transit summary, 
+            # but often the first segment's distance or total is available.
+            distance = first.get("distance", 0)
+            duration = first.get("duration", 0)
+            # Transit polyline is usually in the first segment or a specific field.
+            polyline = None # Transit polylines are complex (multi-modal), simplifying to None for now.
+        else:
+            paths = (data.get("route") or {}).get("paths") or []
+            if not paths:
+                raise ExternalServiceError(
+                    f"Amap {mode} route returned no path from '{origin.name}' to '{destination.name}'."
+                )
+            first = paths[0]
+            distance = first.get("distance", 0)
+            duration = first.get("duration", 0)
+            
+            # Extract and join step polylines if present
+            polyline_parts = []
+            for step in first.get("steps") or []:
+                step_polyline = step.get("polyline")
+                if step_polyline:
+                    polyline_parts.append(step_polyline)
+            polyline = ";".join(polyline_parts) if polyline_parts else None
 
         return RouteSummary(
             origin=origin,
             destination=destination,
             mode=mode,
-            distance_meters=int(float(first.get("distance", 0))),
-            duration_seconds=int(float(first.get("duration", 0))),
+            distance_meters=int(float(distance)),
+            duration_seconds=int(float(duration)),
             polyline=polyline,
         )
+
+    async def get_adaptive_route(
+        self,
+        origin: GeoPoint,
+        destination: GeoPoint,
+        city: str | None = None,
+    ) -> RouteSummary:
+        # First, get a baseline driving route to determine distance
+        baseline = await self.route(origin, destination, mode="driving")
+        dist = baseline.distance_meters
+
+        # Adaptive selection logic
+        if dist < 1500:
+            selected_mode: RouteMode = "walking"
+        elif dist < 5000:
+            selected_mode = "bicycling" if not city else "transit"
+        else:
+            selected_mode = "transit" if city else "driving"
+
+        # Return the actual route for the selected mode
+        try:
+            return await self.route(origin, destination, mode=selected_mode, city=city)
+        except ExternalServiceError:
+            # Fallback to the baseline driving route if the selected mode fails
+            return baseline
 
     async def _get_json(self, path: str, params: dict[str, str]) -> dict:
         if self._http_client is not None:

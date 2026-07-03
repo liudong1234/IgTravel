@@ -33,6 +33,7 @@ const copy = {
     aiBaseUrl: "AI Endpoint Base URL",
     aiModel: "AI Intelligence Model",
     amapKey: "Amap Navigation Key",
+    qweatherKey: "QWeather API Key",
     language: "Display Language",
     keyHint: "All keys reside securely within your browser vault and are only sent for rendering plans.",
     failed: "Sojourn orchestration failed.",
@@ -69,6 +70,7 @@ const copy = {
     aiBaseUrl: "大模型 Base URL",
     aiModel: "智能语言模型",
     amapKey: "高德地图 API 密钥",
+    qweatherKey: "和风天气 API 密钥",
     language: "行笺语言",
     keyHint: "密钥皆藏于本地，仅在启笔行笺时供鉴权，绝无外泄之虞。",
     failed: "行笺生成失败，请校验配置。",
@@ -115,6 +117,7 @@ function compactSettings(settings: StoredSettings): UserApiSettings {
     ai_base_url: settings.ai_base_url || undefined,
     ai_model: settings.ai_model || undefined,
     amap_api_key: settings.amap_api_key || undefined,
+    qweather_api_key: settings.qweather_api_key || undefined,
   };
 }
 
@@ -280,6 +283,16 @@ export function TravelPlannerPage() {
                 autoComplete="off"
                 value={settings.amap_api_key ?? ""}
                 onChange={(event) => updateSettings({ amap_api_key: event.target.value })}
+              />
+            </label>
+
+            <label>
+              <span>{String(t.qweatherKey)}</span>
+              <input
+                type="password"
+                autoComplete="off"
+                value={settings.qweather_api_key ?? ""}
+                onChange={(event) => updateSettings({ qweather_api_key: event.target.value })}
               />
             </label>
           </section>

@@ -420,6 +420,68 @@ fieldset {
   margin-top: 10px;
 }
 
+.weather-summary {
+  margin-top: 28px;
+  padding: 20px 24px;
+  border: 1px solid var(--color-mist);
+  border-radius: 4px;
+  background: var(--color-sand);
+}
+
+.weather-summary h3 {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-moss);
+}
+
+.weather-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.weather-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 180px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-mist);
+  border-radius: 4px;
+  background: var(--color-silk);
+}
+
+.weather-icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.weather-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.weather-date {
+  font-size: 0.82rem;
+  color: var(--color-bamboo);
+}
+
+.weather-condition {
+  font-size: 0.9rem;
+  color: var(--color-ink);
+}
+
+.weather-temp {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--color-moss);
+  white-space: nowrap;
+}
+
 /* 3-Column Journal Layout */
 .day-list {
   display: grid;

@@ -5,6 +5,54 @@ from langchain_core.messages import AIMessage
 
 from app.main import app
 from app.services.amap import GeoPoint, RouteSummary
+from app.services.weather import CityInfo, CurrentWeather, DailyForecast
+
+
+@dataclass
+class FakeWeatherClient:
+    async def lookup_city(self, city: str) -> CityInfo:
+        return CityInfo(
+            id="101020100",
+            name="Shanghai",
+            adm1="Shanghai",
+            adm2="Shanghai",
+            country="China",
+            lon=121.47,
+            lat=31.23,
+            timezone="Asia/Shanghai",
+        )
+
+    async def current_weather_by_location_id(self, location_id: str) -> CurrentWeather:
+        return CurrentWeather(
+            location=location_id,
+            temperature=26,
+            feels_like=28,
+            weather="Cloudy",
+            icon="101",
+            wind_dir="SE",
+            wind_scale="2",
+            humidity=70,
+            precip=0,
+            pressure=1012,
+            visibility=15,
+            obs_time="2026-07-01T10:00+08:00",
+        )
+
+    async def daily_forecast(self, location_id: str, *, days: int = 3) -> list[DailyForecast]:
+        return [
+            DailyForecast(
+                fx_date="2026-07-01",
+                text_day="Sunny",
+                text_night="Clear",
+                icon_day="100",
+                temp_max=31,
+                temp_min=22,
+                precip=0,
+                humidity=55,
+                wind_dir_day="E",
+                wind_scale_day="1-2",
+            )
+        ]
 
 
 @dataclass
@@ -49,6 +97,7 @@ def test_create_travel_plan_with_mocked_providers(monkeypatch) -> None:
         lambda user_settings=None: FakeChatModel(),
     )
     monkeypatch.setattr(travel_graph, "AmapClient", lambda user_settings=None: FakeAmapClient())
+    monkeypatch.setattr(travel_graph, "WeatherClient", lambda user_settings=None: FakeWeatherClient())
 
     response = TestClient(app).post(
         "/api/travel/plan",
@@ -82,3 +131,6 @@ def test_create_travel_plan_with_mocked_providers(monkeypatch) -> None:
     assert activities[1]["route_to_next"] is None
 
     assert body["tips"][0] == "Reserve popular restaurants."
+    assert body["weather"][0]["condition"] == "Sunny"
+    assert body["weather"][0]["min_temp"] == 22
+    assert body["weather"][0]["max_temp"] == 31
