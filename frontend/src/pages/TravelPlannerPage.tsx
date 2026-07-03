@@ -135,6 +135,7 @@ export function TravelPlannerPage() {
   const [error, setError] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<StoredSettings>(() => loadStoredSettings());
+  const [theme, setTheme] = useState<"light" | "dark" | "frosted">("light");
 
   const t = copy[settings.display_language];
   const resultLocale = settings.display_language;
@@ -142,6 +143,10 @@ export function TravelPlannerPage() {
   useEffect(() => {
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
   }, [settings]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
 
   const languageOptions = useMemo(
     () => [
