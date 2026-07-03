@@ -1,8 +1,9 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CalendarDays, KeyRound, Languages, MapPin, Send, Settings, Users } from "lucide-react";
+import { CalendarDays, KeyRound, Languages, Send, Settings, Users } from "lucide-react";
 
 import { createTravelPlan, TravelPlanResponse, UserApiSettings } from "../types/travel";
 import { ItineraryResult } from "../components/ItineraryResult";
+import { AutocompleteInput } from "../components/AutocompleteInput";
 
 type DisplayLanguage = "en" | "zh-CN";
 
@@ -196,7 +197,21 @@ export function TravelPlannerPage() {
 
   return (
     <main className="app-shell" lang={resultLocale}>
-      <section className="planner">
+      <div className="theme-switcher">
+        {(["light", "dark", "frosted"] as const).map((mode) => (
+          <button
+            key={mode}
+            className={`theme-btn ${theme === mode ? "active" : ""}`}
+            onClick={() => setTheme(mode)}
+            title={mode}
+            style={{
+              backgroundColor: mode === "light" ? "#fff" : mode === "dark" ? "#1a1a2e" : "#e0e0e0",
+            }}
+          />
+        ))}
+      </div>
+
+      <section className="glass-panel planner">
         <div className="planner-header">
           <div>
             <p className="eyebrow">IgTraval</p>
@@ -304,22 +319,19 @@ export function TravelPlannerPage() {
         ) : null}
 
         <form className="planner-form" onSubmit={handleSubmit}>
-          <label>
-            <span>
-              <MapPin size={16} /> {String(t.destination)}
-            </span>
-            <input value={destination} onChange={(event) => setDestination(event.target.value)} />
-          </label>
+          <AutocompleteInput
+            label={String(t.destination)}
+            value={destination}
+            onChange={setDestination}
+            amapKey={settings.amap_api_key}
+          />
 
-          <label>
-            <span>
-              <MapPin size={16} /> {String(t.departureCity)}
-            </span>
-            <input
-              value={departureCity}
-              onChange={(event) => setDepartureCity(event.target.value)}
-            />
-          </label>
+          <AutocompleteInput
+            label={String(t.departureCity)}
+            value={departureCity}
+            onChange={setDepartureCity}
+            amapKey={settings.amap_api_key}
+          />
 
           <div className="form-grid">
             <label>
@@ -402,7 +414,7 @@ export function TravelPlannerPage() {
         </form>
       </section>
 
-      <section className="results">
+      <section className="glass-panel results">
         <ItineraryResult language={settings.display_language} plan={plan} />
       </section>
     </main>

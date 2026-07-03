@@ -178,6 +178,23 @@ class AmapClient:
             # Fallback to the baseline driving route if the selected mode fails
             return baseline
 
+    async def search_places(self, keyword: str, city: str | None = None) -> list[dict[str, str]]:
+        params = {
+            "key": self._require_api_key(),
+            "keywords": keyword,
+            "output": "JSON",
+        }
+        if city:
+            params["city"] = city
+
+        data = await self._get_json("/v3/poi/text", params)
+        pois = data.get("pois") or []
+        
+        return [
+            {"name": poi.get("name", ""), "address": poi.get("formatted_address", "")}
+            for poi in pois
+        ]
+
     async def _get_json(self, path: str, params: dict[str, str]) -> dict:
         if self._http_client is not None:
             response = await self._http_client.get(f"{AMAP_BASE_URL}{path}", params=params)
