@@ -1,9 +1,10 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CalendarDays, KeyRound, Languages, Send, Settings, Users } from "lucide-react";
+import { CalendarDays, KeyRound, Languages, Send, Settings, Users, X } from "lucide-react";
 
 import { createTravelPlan, TravelPlanResponse, UserApiSettings } from "../types/travel";
 import { ItineraryResult } from "../components/ItineraryResult";
 import { AutocompleteInput } from "../components/AutocompleteInput";
+import CustomSelect from "../components/CustomSelect";
 
 type DisplayLanguage = "en" | "zh-CN";
 
@@ -157,6 +158,18 @@ export function TravelPlannerPage() {
     [],
   );
 
+  const budgetOptions = [
+    { value: 'budget', label: t.budgetOptions.budget },
+    { value: 'mid-range', label: t.budgetOptions['mid-range'] },
+    { value: 'premium', label: t.budgetOptions.premium },
+  ];
+
+  const providerOptions = [
+    { value: 'deepseek', label: 'DeepSeek' },
+    { value: 'nvidia', label: 'NVIDIA' },
+    { value: 'openai', label: 'OpenAI' },
+  ];
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
@@ -197,141 +210,145 @@ export function TravelPlannerPage() {
 
   return (
     <main className="app-shell" lang={resultLocale}>
-      <div className="theme-switcher">
-        {(["light", "dark", "frosted"] as const).map((mode) => (
-          <button
-            key={mode}
-            className={`theme-btn ${theme === mode ? "active" : ""}`}
-            onClick={() => setTheme(mode)}
-            title={mode}
-            style={{
-              backgroundColor: mode === "light" ? "#fff" : mode === "dark" ? "#1a1a2e" : "#e0e0e0",
-            }}
-          />
-        ))}
+      <div className="top-right-actions">
+        <div className="theme-switcher">
+          {(["light", "dark", "frosted"] as const).map((mode) => (
+            <button
+              key={mode}
+              className={`theme-btn ${theme === mode ? "active" : ""}`}
+              onClick={() => setTheme(mode)}
+              title={mode}
+              style={{
+                backgroundColor: mode === "light" ? "#fff" : mode === "dark" ? "#1a1a2e" : "#e0e0e0",
+              }}
+            />
+          ))}
+        </div>
+        <div className="toolbar-divider" />
+        <button
+          className="icon-button"
+          type="button"
+          aria-label={String(t.settings)}
+          title={String(t.settings)}
+          onClick={() => setIsSettingsOpen(true)}
+        >
+          <Settings size={20} />
+        </button>
       </div>
+
+      {isSettingsOpen && (
+        <div className="modal-overlay" onClick={() => setIsSettingsOpen(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-title-group">
+                <h2>{String(t.settings)}</h2>
+                <span>
+                  <KeyRound size={14} /> {String(t.keyHint)}
+                </span>
+              </div>
+              <button className="modal-close" onClick={() => setIsSettingsOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="modal-body">
+              <div className="field">
+                <label>
+                  <Languages size={16} /> {String(t.language)}
+                </label>
+                <CustomSelect
+                  value={settings.display_language ?? 'en'} // 提供默认值以防 undefined
+                  onChange={(val) => updateSettings({ display_language: val as DisplayLanguage })}
+                  options={languageOptions}
+                />
+              </div>
+
+              <div className="form-grid">
+                <div className="field">
+                  <label>{String(t.provider)}</label>
+                  <CustomSelect
+                    value={settings.ai_provider ?? "deepseek"}
+                    onChange={(val) => updateSettings({ ai_provider: val })}
+                    options={providerOptions}
+                  />
+                </div>
+                <label>
+                  <span>{String(t.aiModel)}</span>
+                  <input
+                    value={settings.ai_model ?? ""}
+                    onChange={(event) => updateSettings({ ai_model: event.target.value })}
+                    placeholder="deepseek-v4-pro"
+                  />
+                </label>
+              </div>
+
+              <label>
+                <span>{String(t.aiKey)}</span>
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={settings.ai_api_key ?? ""}
+                  onChange={(event) => updateSettings({ ai_api_key: event.target.value })}
+                />
+              </label>
+
+              <label>
+                <span>{String(t.aiBaseUrl)}</span>
+                <input
+                  value={settings.ai_base_url ?? ""}
+                  onChange={(event) => updateSettings({ ai_base_url: event.target.value })}
+                  placeholder="https://api.deepseek.com"
+                />
+              </label>
+
+              <div className="form-grid">
+                <label>
+                  <span>{String(t.amapKey)}</span>
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    value={settings.amap_api_key ?? ""}
+                    onChange={(event) => updateSettings({ amap_api_key: event.target.value })}
+                  />
+                </label>
+
+                <label>
+                  <span>{String(t.qweatherKey)}</span>
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    value={settings.qweather_api_key ?? ""}
+                    onChange={(event) => updateSettings({ qweather_api_key: event.target.value })}
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <section className="glass-panel planner">
         <div className="planner-header">
-          <div>
-            <p className="eyebrow">IgTraval</p>
-            <h1>{String(t.title)}</h1>
-          </div>
-          <button
-            className="icon-button"
-            type="button"
-            aria-label={String(t.settings)}
-            title={String(t.settings)}
-            onClick={() => setIsSettingsOpen((current) => !current)}
-          >
-            <Settings size={18} />
-          </button>
+          <p className="eyebrow">IgTraval</p>
+          <h1>{String(t.title)}</h1>
         </div>
 
-        {isSettingsOpen ? (
-          <section className="settings-panel" aria-label={String(t.settings)}>
-            <div className="settings-heading">
-              <h2>{String(t.settings)}</h2>
-              <span>
-                <KeyRound size={15} /> {String(t.keyHint)}
-              </span>
-            </div>
-
-            <label>
-              <span>
-                <Languages size={16} /> {String(t.language)}
-              </span>
-              <select
-                value={settings.display_language}
-                onChange={(event) =>
-                  updateSettings({ display_language: event.target.value as DisplayLanguage })
-                }
-              >
-                {languageOptions.map((language) => (
-                  <option key={language.value} value={language.value}>
-                    {language.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="form-grid">
-              <label>
-                <span>{String(t.provider)}</span>
-                <select
-                  value={settings.ai_provider ?? "deepseek"}
-                  onChange={(event) => updateSettings({ ai_provider: event.target.value })}
-                >
-                  <option value="deepseek">DeepSeek</option>
-                  <option value="nvidia">NVIDIA</option>
-                  <option value="openai">OpenAI</option>
-                </select>
-              </label>
-              <label>
-                <span>{String(t.aiModel)}</span>
-                <input
-                  value={settings.ai_model ?? ""}
-                  onChange={(event) => updateSettings({ ai_model: event.target.value })}
-                  placeholder="deepseek-v4-pro"
-                />
-              </label>
-            </div>
-
-            <label>
-              <span>{String(t.aiKey)}</span>
-              <input
-                type="password"
-                autoComplete="off"
-                value={settings.ai_api_key ?? ""}
-                onChange={(event) => updateSettings({ ai_api_key: event.target.value })}
-              />
-            </label>
-
-            <label>
-              <span>{String(t.aiBaseUrl)}</span>
-              <input
-                value={settings.ai_base_url ?? ""}
-                onChange={(event) => updateSettings({ ai_base_url: event.target.value })}
-                placeholder="https://api.deepseek.com"
-              />
-            </label>
-
-            <label>
-              <span>{String(t.amapKey)}</span>
-              <input
-                type="password"
-                autoComplete="off"
-                value={settings.amap_api_key ?? ""}
-                onChange={(event) => updateSettings({ amap_api_key: event.target.value })}
-              />
-            </label>
-
-            <label>
-              <span>{String(t.qweatherKey)}</span>
-              <input
-                type="password"
-                autoComplete="off"
-                value={settings.qweather_api_key ?? ""}
-                onChange={(event) => updateSettings({ qweather_api_key: event.target.value })}
-              />
-            </label>
-          </section>
-        ) : null}
-
         <form className="planner-form" onSubmit={handleSubmit}>
-          <AutocompleteInput
-            label={String(t.destination)}
-            value={destination}
-            onChange={setDestination}
-            amapKey={settings.amap_api_key}
-          />
+          <div className="form-grid">
+            <AutocompleteInput
+              label={String(t.destination)}
+              value={destination}
+              onChange={setDestination}
+              amapKey={settings.amap_api_key}
+            />
 
-          <AutocompleteInput
-            label={String(t.departureCity)}
-            value={departureCity}
-            onChange={setDepartureCity}
-            amapKey={settings.amap_api_key}
-          />
+            <AutocompleteInput
+              label={String(t.departureCity)}
+              value={departureCity}
+              onChange={setDepartureCity}
+              amapKey={settings.amap_api_key}
+            />
+          </div>
 
           <div className="form-grid">
             <label>
@@ -371,11 +388,12 @@ export function TravelPlannerPage() {
             </label>
             <label>
               <span>{String(t.budget)}</span>
-              <select value={budget} onChange={(event) => setBudget(event.target.value)}>
-                <option value="budget">{String(t.budgetOptions.budget)}</option>
-                <option value="mid-range">{String(t.budgetOptions["mid-range"])}</option>
-                <option value="premium">{String(t.budgetOptions.premium)}</option>
-              </select>
+              <CustomSelect
+                value={budget}
+                onChange={(val) => setBudget(val)}
+                options={budgetOptions}
+                placeholder={t.budgetOptions.budget}
+              />
             </label>
           </div>
 

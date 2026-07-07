@@ -187,12 +187,31 @@ class AmapClient:
         if city:
             params["city"] = city
 
-        data = await self._get_json("/v3/poi/text", params)
+        data = await self._get_json("/place/text", params)
         pois = data.get("pois") or []
         
         return [
             {"name": poi.get("name", ""), "address": poi.get("formatted_address", "")}
             for poi in pois
+        ]
+
+    async def search_districts(self, keywords: str) -> list[dict[str, str]]:
+        params = {
+            "key": self._require_api_key(),
+            "keywords": keywords,
+            "subdistrict": "0",
+            "output": "JSON",
+        }
+        data = await self._get_json("/config/district", params)
+        districts = data.get("districts") or []
+        
+        return [
+            {
+                "name": d.get("name", ""),
+                "address": d.get("level", "")
+            }
+            for d in districts
+            if isinstance(d, dict)
         ]
 
     async def _get_json(self, path: str, params: dict[str, str]) -> dict:

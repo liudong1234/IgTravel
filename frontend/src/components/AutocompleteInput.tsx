@@ -77,8 +77,8 @@ export function AutocompleteInput({
   };
 
   return (
-    <div ref={wrapperRef} style={{ position: "relative", display: "grid", gap: "8px" }}>
-      <label style={{ display: "grid", gap: "8px", fontSize: "0.85rem", fontWeight: "600", opacity: 0.8 }}>
+    <div ref={wrapperRef} style={{ position: "relative" }}>
+      <label>
         <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <MapPin size={16} /> {label}
         </span>
@@ -91,27 +91,21 @@ export function AutocompleteInput({
             }}
             placeholder={placeholder}
             style={{
-              width: "100%",
-              padding: "14px 18px",
-              borderRadius: "12px",
-              border: "1px solid rgba(255, 255, 255, 0.5)",
-              background: "rgba(255, 255, 255, 0.4)",
-              color: "inherit",
-              fontFamily: "inherit",
-              fontSize: "1rem",
-              transition: "all 0.3s ease",
-              backdropFilter: "blur(4px)",
+              padding: "12px 16px",
+              fontSize: "0.95rem",
             }}
           />
           {isLoading && (
             <div style={{
               position: "absolute",
-              right: "14px",
+              right: "12px",
               top: "50%",
               transform: "translateY(-50%)",
               color: "var(--glass-accent)",
+              display: "grid",
+              placeItems: "center",
             }}>
-              <Loader2 size={16} className="animate-spin" />
+              <Loader2 size={14} className="animate-spin" />
             </div>
           )}
         </div>
@@ -125,14 +119,14 @@ export function AutocompleteInput({
           right: 0,
           zIndex: 100,
           margin: "8px 0 0 0",
-          padding: "8px",
+          padding: "6px",
           listStyle: "none",
           background: "var(--glass-bg)",
           backdropFilter: "blur(20px)",
           border: "1px solid var(--glass-border)",
-          borderRadius: "20px",
+          borderRadius: "var(--radius-sm)",
           boxShadow: "var(--glass-shadow)",
-          maxHeight: "300px",
+          maxHeight: "260px",
           overflowY: "auto",
         }}>
           {suggestions.map((s, i) => (
@@ -140,23 +134,25 @@ export function AutocompleteInput({
               key={i}
               onClick={() => handleSelect(s)}
               style={{
-                padding: "12px 16px",
+                padding: "10px 12px",
                 cursor: "pointer",
-                borderRadius: "12px",
+                borderRadius: "8px",
                 transition: "all 0.2s ease",
                 display: "flex",
                 flexDirection: "column",
-                gap: "4px",
+                gap: "2px",
               }}
               onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.2)";
+                (e.currentTarget as HTMLElement).style.background = "rgba(0, 122, 255, 0.1)";
+                (e.currentTarget as HTMLElement).style.color = "var(--glass-accent)";
               }}
               onMouseLeave={(e) => {
                 (e.currentTarget as HTMLElement).style.background = "transparent";
+                (e.currentTarget as HTMLElement).style.color = "inherit";
               }}
             >
-              <span style={{ fontWeight: "600", fontSize: "0.95rem" }}>{s.name}</span>
-              <span style={{ fontSize: "0.8rem", opacity: 0.6 }}>{s.address}</span>
+              <span style={{ fontWeight: "600", fontSize: "0.9rem" }}>{s.name}</span>
+              <span style={{ fontSize: "0.75rem", opacity: 0.6 }}>{s.address}</span>
             </li>
           ))}
         </ul>
