@@ -59,3 +59,18 @@ const WEATHER_ICON_EMOJI: Record<string, string> = {
 export function getWeatherEmoji(icon: string): string {
   return WEATHER_ICON_EMOJI[icon] ?? "🌡️";
 }
+
+export function formatWeatherDate(dateStr: string, language: string): string {
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    
+    return d.toLocaleDateString(language === "zh-CN" ? "zh-CN" : "en-US", {
+      month: "short",
+      day: "numeric",
+      weekday: "short",
+    });
+  } catch {
+    return dateStr;
+  }
+}

@@ -23,12 +23,12 @@ async def get_suggestions(
         districts = await amap.search_districts(q)
         
         # Search places (better for specific landmarks)
-        places = await amap.search_places(q, city)
+        # places = await amap.search_places(q, city)
         
         # Combine results, prioritizing districts
         # Avoid duplicates if name and address (level/formatted_address) match exactly, 
         # though unlikely given different source fields.
-        return districts + places
+        return districts
     except AppConfigError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ExternalServiceError as exc:

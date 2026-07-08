@@ -26,6 +26,8 @@ export type WeatherSummary = {
   icon: string;
   min_temp: number;
   max_temp: number;
+  precip?: number;
+  humidity?: number;
 };
 
 export type RouteInfo = {

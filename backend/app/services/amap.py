@@ -199,20 +199,50 @@ class AmapClient:
         params = {
             "key": self._require_api_key(),
             "keywords": keywords,
-            "subdistrict": "0",
+            "subdistrict": "3",   # 获取完整行政区树
             "output": "JSON",
         }
+
         data = await self._get_json("/config/district", params)
-        districts = data.get("districts") or []
-        
-        return [
-            {
-                "name": d.get("name", ""),
-                "address": d.get("level", "")
-            }
-            for d in districts
-            if isinstance(d, dict)
-        ]
+
+        result: list[dict[str, str]] = []
+
+        def walk(node: dict, parents: list[str]):
+            name = node.get("name", "")
+            level = node.get("level", "")
+
+            path = parents + [name]
+
+            # 仅返回区/县级
+            if level == "district":
+                result.append(
+                    {
+                        "name": name,
+                        "address": " / ".join(path),
+                        "level": level,
+                        "adcode": node.get("adcode", ""),
+                        "center": node.get("center", ""),
+                    }
+                )
+
+            for child in node.get("districts", []):
+                if isinstance(child, dict):
+                    walk(child, path)
+
+        for root in data.get("districts", []):
+            if isinstance(root, dict):
+                walk(root, [])
+
+        # 去重（有些关键词会返回重复行政区）
+        seen = set()
+        unique = []
+        for item in result:
+            key = item["adcode"] or item["address"]
+            if key not in seen:
+                seen.add(key)
+                unique.append(item)
+
+        return unique
 
     async def _get_json(self, path: str, params: dict[str, str]) -> dict:
         if self._http_client is not None:

@@ -10,6 +10,14 @@ interface AutocompleteInputProps {
   city?: string;
 }
 
+interface Suggestion {
+  name: string;
+  address: string;
+  level?: string;
+  adcode?: string;
+  center?: string;
+}
+
 export function AutocompleteInput({
   label,
   value,
@@ -19,9 +27,10 @@ export function AutocompleteInput({
   city,
 }: AutocompleteInputProps) {
   const [query, setQuery] = useState(value);
-  const [suggestions, setSuggestions] = useState<Array<{ name: string; address: string }>>([]);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const cacheRef = useRef(new Map<string, Suggestion[]>());
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -40,25 +49,57 @@ export function AutocompleteInput({
 
   useEffect(() => {
     const fetchSuggestions = async () => {
-      if (query.length < 2) {
+      const keyword = query.trim();
+
+      if (keyword.length < 2) {
         setSuggestions([]);
+        setIsOpen(false);
+        return;
+      }
+
+      // 优先使用缓存
+      const cached = cacheRef.current.get(keyword);
+      if (cached) {
+        setSuggestions(cached);
+        setIsOpen(cached.length > 0);
         return;
       }
 
       setIsLoading(true);
+
       try {
         const params = new URLSearchParams({
-          q: query,
+          q: keyword,
           amap_key: amapKey || "",
         });
-        if (city) params.append("city", city);
 
-        const response = await fetch(`/api/travel/suggestions?${params.toString()}`);
-        if (response.ok) {
-          const data = await response.json();
-          setSuggestions(data);
-          setIsOpen(true);
+        if (city) {
+          params.append("city", city);
         }
+
+        const response = await fetch(
+          `/api/travel/suggestions?${params.toString()}`
+        );
+
+        if (!response.ok) {
+          return;
+        }
+
+        const data: Suggestion[] = await response.json();
+
+        // 控制缓存大小（最多100条）
+        if (cacheRef.current.size >= 100) {
+          const firstKey = cacheRef.current.keys().next().value;
+          if (firstKey) {
+            cacheRef.current.delete(firstKey);
+          }
+        }
+
+        // 写入缓存
+        cacheRef.current.set(keyword, data);
+
+        setSuggestions(data);
+        setIsOpen(data.length > 0);
       } catch (error) {
         console.error("Failed to fetch suggestions:", error);
       } finally {
@@ -129,30 +170,23 @@ export function AutocompleteInput({
           maxHeight: "260px",
           overflowY: "auto",
         }}>
-          {suggestions.map((s, i) => (
+          {suggestions.map((s) => (
             <li
-              key={i}
+              key={s.adcode ?? s.address}
               onClick={() => handleSelect(s)}
               style={{
                 padding: "10px 12px",
                 cursor: "pointer",
                 borderRadius: "8px",
-                transition: "all 0.2s ease",
                 display: "flex",
                 flexDirection: "column",
                 gap: "2px",
               }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.background = "rgba(0, 122, 255, 0.1)";
-                (e.currentTarget as HTMLElement).style.color = "var(--glass-accent)";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.background = "transparent";
-                (e.currentTarget as HTMLElement).style.color = "inherit";
-              }}
             >
-              <span style={{ fontWeight: "600", fontSize: "0.9rem" }}>{s.name}</span>
-              <span style={{ fontSize: "0.75rem", opacity: 0.6 }}>{s.address}</span>
+              <span style={{ fontWeight: 600 }}>{s.name}</span>
+              <span style={{ fontSize: "0.75rem", opacity: 0.6 }}>
+                {s.address}
+              </span>
             </li>
           ))}
         </ul>

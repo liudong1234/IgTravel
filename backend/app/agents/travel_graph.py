@@ -104,7 +104,7 @@ async def fetch_weather(state: TravelPlannerState) -> TravelPlannerState:
         current = await weather_client.current_weather_by_location_id(location_id)
         trip_days = trip_day_count(request.start_date, request.end_date)
         forecast = await weather_client.daily_forecast(location_id, days=trip_days)
-        forecast = filter_forecast_by_dates(forecast, request.start_date, request.end_date)
+        # forecast = filter_forecast_by_dates(forecast, request.start_date, request.end_date)
     except (AppConfigError, ExternalServiceError) as exc:
         assumptions.append(f"Weather forecast unavailable: {exc}")
         return {**state, "assumptions": assumptions, "current_weather": None, "daily_forecast": []}
@@ -516,6 +516,8 @@ def _build_weather_summary(daily_forecast: list[DailyForecast]) -> list[WeatherS
             icon=day.icon_day,
             min_temp=day.temp_min,
             max_temp=day.temp_max,
+            precip=day.precip,
+            humidity=day.humidity,
         )
         for day in daily_forecast
     ]

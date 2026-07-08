@@ -51,6 +51,8 @@ class WeatherSummary(BaseModel):
     icon: str
     min_temp: int
     max_temp: int
+    precip: float = Field(default=0.0)
+    humidity: int = Field(default=0)
 
 
 class TravelPlanResponse(BaseModel):
